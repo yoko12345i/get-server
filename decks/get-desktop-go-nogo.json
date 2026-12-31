@@ -1,0 +1,650 @@
+{
+  "spec_version": "0.1",
+  "mode": "deck_flow",
+  "meta": {
+    "title": "get-desktop は社内検証を経てから製品化を判断する",
+    "subtitle": "経営会議 討議資料（ストーリー案）",
+    "company_name": "sPods グループ",
+    "audience": "グループ経営陣",
+    "purpose": "get-desktop を外販製品にするか、社内ツールに留めるかの Go/No-Go",
+    "date": "2026-12-31",
+    "language": "en-US",
+    "confidentiality": "社外秘・ストーリー案（数値は未確定）",
+    "theme": "navy"
+  },
+  "inputs": [
+    {
+      "id": "in-1",
+      "kind": "qa_answer",
+      "label": "このデッキが支える意思決定",
+      "content": "get-desktop を製品化するか（Go/No-Go）。読み手はグループ経営陣。"
+    },
+    {
+      "id": "in-2",
+      "kind": "pasted_research",
+      "label": "get-desktop リポジトリ（src/config.js, src/store.js, src/api.js）",
+      "content": "利用者は config.me の1名分。外部サービスのトークンは環境変数。状態は data/state.json に保存。実送信は ALLOW_SEND=true のときだけ。LLM は OpenAI。"
+    }
+  ],
+  "storyline": {
+    "governing_thought": "すぐには外販せず、グループ3社での試験運用で基準を満たしたときだけ製品化に投資する",
+    "exec_summary": [
+      {
+        "id": "1",
+        "text": "経営者の連絡は4チャネルに分散し、返信の遅れが実害を生んでいる",
+        "supports": [
+          "1",
+          "2"
+        ],
+        "sub_points": [
+          {
+            "text": "対応時間の大半は優先度の判断と返信文の作成に使われている",
+            "slide_id": "1"
+          },
+          {
+            "text": "返信の遅れが商談と社内の意思決定を止めている",
+            "slide_id": "2"
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "text": "既存ツールは日本語の緊急度判定と返信文案が弱く、差別化の余地がある",
+        "supports": [
+          "3"
+        ],
+        "sub_points": [
+          {
+            "text": "チャネルの横断表示だけでは選ばれない",
+            "slide_id": "3"
+          },
+          {
+            "text": "日本語の催促表現から緊急度を読み、文案まで出す点が空白",
+            "slide_id": "3"
+          }
+        ]
+      },
+      {
+        "id": "3",
+        "text": "現状は単独利用の試作品で、外販には認証とデータ分離の作り直しが要る",
+        "supports": [
+          "4"
+        ],
+        "sub_points": [
+          {
+            "text": "利用者・接続・保存先がいずれも1人分に固定されている",
+            "slide_id": "4"
+          },
+          {
+            "text": "顧客ごとの接続、データ分離、AI送信の同意と記録が必要",
+            "slide_id": "4"
+          }
+        ]
+      },
+      {
+        "id": "4",
+        "text": "3社で段階的に試験し、三つの判定基準をすべて満たせば製品化する",
+        "supports": [
+          "5",
+          "6"
+        ],
+        "sub_points": [
+          {
+            "text": "会社単位で広げ、各段階の判定を通ったときだけ次に進む",
+            "slide_id": "5"
+          },
+          {
+            "text": "基準は返信時間の短縮、継続利用、文案の採用率",
+            "slide_id": "6"
+          }
+        ]
+      }
+    ],
+    "next_steps": [
+      {
+        "action": "経営陣3名の連絡対応時間を2週間計測し、現状の基準値を取る",
+        "owner": "経営企画",
+        "timing": "2027年1月"
+      },
+      {
+        "action": "既存の統合受信箱を3製品試用し、機能比較表を埋める",
+        "owner": "プロダクト担当",
+        "timing": "2027年1月"
+      },
+      {
+        "action": "判定基準の目標値を決め、試験運用を開始する",
+        "owner": "グループ経営会議",
+        "timing": "2027年2月"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "1",
+      "title": "課題は実在する",
+      "exec_item_id": "1",
+      "tracker_label": "課題"
+    },
+    {
+      "id": "2",
+      "title": "差別化の余地",
+      "exec_item_id": "2",
+      "tracker_label": "差別化"
+    },
+    {
+      "id": "3",
+      "title": "製品としての準備度",
+      "exec_item_id": "3",
+      "tracker_label": "準備度"
+    },
+    {
+      "id": "4",
+      "title": "検証の進め方",
+      "exec_item_id": "4",
+      "tracker_label": "検証"
+    }
+  ],
+  "slides": [
+    {
+      "id": "c",
+      "role": "cover",
+      "status": "filled"
+    },
+    {
+      "id": "es",
+      "role": "exec_summary",
+      "status": "filled",
+      "archetype": "exec-summary",
+      "message_type": "navigation"
+    },
+    {
+      "id": "1",
+      "role": "content",
+      "section_id": "1",
+      "status": "ghost",
+      "lead_message": {
+        "text": "経営者の連絡対応は優先度の判断と返信文の作成に最も時間を取られており、ここを減らせば効果が大きい",
+        "highlights": [
+          "優先度の判断",
+          "返信文の作成"
+        ],
+        "clauses": 1
+      },
+      "message_type": "item",
+      "archetype": "bar-ranking",
+      "rationale": "作業別の時間を比べる → bar-ranking",
+      "unit_line": "**経営者1名あたりの連絡対応時間**、作業別、分/日、2027年1月計測",
+      "sticker": "ILLUSTRATIVE — DATA NEEDED",
+      "body": {
+        "kind": "chart",
+        "chart_type": "bar",
+        "categories": [
+          "優先度の判断",
+          "返信文の作成",
+          "チャネルの巡回",
+          "既読・整理"
+        ],
+        "series": [
+          {
+            "name": "分/日",
+            "points": [
+              {
+                "placeholder": true,
+                "label": "優先度の判断にかかる時間"
+              },
+              {
+                "placeholder": true,
+                "label": "返信文の作成時間"
+              },
+              {
+                "placeholder": true,
+                "label": "チャネル巡回時間"
+              },
+              {
+                "placeholder": true,
+                "label": "既読・整理の時間"
+              }
+            ]
+          }
+        ],
+        "sort": "desc",
+        "highlight": [
+          "優先度の判断",
+          "返信文の作成"
+        ],
+        "value_format": "0"
+      },
+      "so_what": "優先度の判断と返信文の作成が連絡対応時間の過半を占め、get-desktop が狙う2つの作業と一致する",
+      "data_requirements": [
+        {
+          "id": "r1",
+          "description": "経営陣3名の連絡対応時間を作業別に計測（2週間、分/日）",
+          "recommended_exhibit": "作業別の横棒グラフ、上位2本を強調",
+          "candidate_sources": [
+            "本人による時間記録",
+            "Slack・Gmail の操作ログ"
+          ],
+          "status": "needed"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "role": "content",
+      "section_id": "1",
+      "status": "ghost",
+      "lead_message": {
+        "text": "返信の遅れはすでに商談と社内の意思決定を止めており、経営陣自身もそれを自覚している",
+        "clauses": 1
+      },
+      "message_type": "argument",
+      "archetype": "quote-interview",
+      "rationale": "聞き取りの声で実害を示す → quote-interview",
+      "unit_line": "**経営陣・取引先への聞き取り**、2027年1月実施予定",
+      "sticker": "ILLUSTRATIVE — DATA NEEDED",
+      "body": {
+        "kind": "text",
+        "style": "quotes",
+        "quotes": [
+          {
+            "placeholder": true,
+            "header": "取引先は返信の遅さを関心の低さと受け取る",
+            "text": "返信が遅れたことで商談の温度が下がった、または失注した具体例",
+            "speaker": "取引先、聞き取り"
+          },
+          {
+            "placeholder": true,
+            "header": "社内の承認待ちが経営者の受信箱で止まる",
+            "text": "経営者の返信待ちで社内の作業が止まった経験",
+            "speaker": "社員、聞き取り"
+          },
+          {
+            "placeholder": true,
+            "header": "経営者自身も重要な連絡を見落としている",
+            "text": "重要な連絡に気づくのが遅れた場面とその原因",
+            "speaker": "経営陣、聞き取り"
+          }
+        ]
+      },
+      "so_what": "返信の遅れは時間の問題ではなく、取引関係と社内スピードの損失として表れている",
+      "data_requirements": [
+        {
+          "id": "r2",
+          "description": "経営陣3名・社員・取引先各数名への聞き取り（返信遅れの実害事例）",
+          "recommended_exhibit": "聞き取りの引用カード3枚、取引先の声を強調",
+          "candidate_sources": [
+            "30分の聞き取り（各5名程度）"
+          ],
+          "status": "needed"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "role": "content",
+      "section_id": "2",
+      "status": "ghost",
+      "lead_message": {
+        "text": "既存の統合受信箱は横断表示では並ぶが、日本語の緊急度判定と返信文案に空白がある",
+        "highlights": [
+          "get-desktop"
+        ],
+        "clauses": 1
+      },
+      "message_type": "structure",
+      "archetype": "comparison-table",
+      "rationale": "同じ基準で選択肢を比べる → comparison-table",
+      "unit_line": "**機能比較**、製品タイプ別、試用評価、2027年1月",
+      "sticker": "ILLUSTRATIVE — DATA NEEDED",
+      "layout": {
+        "variant": "full"
+      },
+      "body": {
+        "kind": "table",
+        "table_type": "comparison",
+        "columns": [
+          "横断表示",
+          "日本語の緊急度判定",
+          "返信文案",
+          "月額/人"
+        ],
+        "rows": [
+          {
+            "label": "get-desktop",
+            "highlight": true,
+            "cells": [
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "評価"
+                }
+              },
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "評価"
+                }
+              },
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "評価"
+                }
+              },
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "想定価格"
+                }
+              }
+            ]
+          },
+          {
+            "label": "統合受信箱型",
+            "cells": [
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "評価"
+                }
+              },
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "評価"
+                }
+              },
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "評価"
+                }
+              },
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "価格"
+                }
+              }
+            ]
+          },
+          {
+            "label": "メールAI型",
+            "cells": [
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "評価"
+                }
+              },
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "評価"
+                }
+              },
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "評価"
+                }
+              },
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "価格"
+                }
+              }
+            ]
+          },
+          {
+            "label": "チャット内AI型",
+            "cells": [
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "評価"
+                }
+              },
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "評価"
+                }
+              },
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "評価"
+                }
+              },
+              {
+                "point": {
+                  "placeholder": true,
+                  "label": "価格"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "so_what": "横断表示だけでは選ばれない。日本語の緊急度判定と返信文案に絞ることが差別化の条件になる",
+      "data_requirements": [
+        {
+          "id": "r3",
+          "description": "製品タイプごとに代表製品を1つずつ試用し、4項目を評価（同じ受信データで比較）",
+          "recommended_exhibit": "比較表、get-desktop の行を強調、最終列に判定",
+          "candidate_sources": [
+            "各製品の無料試用",
+            "公式の価格ページ"
+          ],
+          "status": "needed"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "role": "content",
+      "section_id": "3",
+      "status": "filled",
+      "lead_message": {
+        "text": "外販するには、単独利用の試作品を顧客ごとに安全に分けて使える製品へ作り直す必要がある",
+        "clauses": 1
+      },
+      "message_type": "argument",
+      "archetype": "from-to",
+      "rationale": "現状から必要な状態への変化 → from-to",
+      "body": {
+        "kind": "from_to",
+        "from_label": "現状：試作品",
+        "to_label": "外販に必要な状態",
+        "rows": [
+          {
+            "label": "利用者",
+            "from": "設定ファイルに書いた1名分だけ",
+            "to": "複数の組織と利用者",
+            "to_detail": "組織ごとの管理者と権限"
+          },
+          {
+            "label": "接続",
+            "from": "外部サービスのトークンを環境変数に保存",
+            "to": "利用者が各自でアカウントを接続",
+            "to_detail": "Slack・Google などの OAuth 連携"
+          },
+          {
+            "label": "保存",
+            "from": "全データを1つの JSON ファイルに保存",
+            "to": "顧客ごとに分離したデータベース",
+            "to_detail": "暗号化とバックアップ"
+          },
+          {
+            "label": "AI",
+            "from": "本文をそのまま OpenAI へ送信",
+            "to": "送信範囲を利用者が選び、記録が残る",
+            "to_detail": "顧客の同意と契約上の扱い"
+          },
+          {
+            "label": "送信",
+            "from": "既定は無効で、文案をコピーして使う",
+            "to": "承認してから送信、操作履歴つき",
+            "to_detail": "誤送信を防ぐ確認手順"
+          }
+        ]
+      },
+      "footnotes": [
+        "現状は get-desktop リポジトリの src/config.js・src/store.js・src/api.js の実装から確認（2026年12月）"
+      ],
+      "layout": {
+        "variant": "takeaway_sidebar",
+        "sidebar": {
+          "kind": "bullets",
+          "header": "重いのは接続と保存",
+          "bullets": [
+            "**接続と保存：** 顧客データを預かる以上、ここが最も重く、省略できない",
+            "**AI：** 本文を外部の AI に送るため、顧客との契約と同意の設計が先に要る",
+            "**送信：** 現状の『文案をコピーして使う』運用は社内試験ならそのまま使える"
+          ],
+          "implication": "社内試験は今の作りのまま始め、作り直しは製品化を決めてから着手する"
+        }
+      }
+    },
+    {
+      "id": "5",
+      "role": "content",
+      "section_id": "4",
+      "status": "filled",
+      "lead_message": {
+        "text": "試験運用は会社単位で順に広げ、各段階の判定を通ったときだけ次に進む",
+        "clauses": 1
+      },
+      "message_type": "structure",
+      "archetype": "process-flow",
+      "rationale": "段階を踏む計画 → process-flow",
+      "body": {
+        "kind": "process",
+        "steps": [
+          {
+            "header": "第1段階：COLDRAW 経営陣",
+            "detail": [
+              "現状の作り（1人用）のまま使う",
+              "優先度判定の当たり外れを毎日記録",
+              "文案の採用と修正を記録",
+              "対象は経営陣のみ、期間は約1か月"
+            ],
+            "emphasis": true,
+            "footer": "判定：返信時間が縮んだか"
+          },
+          {
+            "header": "第2段階：sPods・TOSS に拡大",
+            "detail": [
+              "利用者ごとの設定を最小限で追加",
+              "Slack と Gmail の接続を各自で行う",
+              "継続利用の度合いを計測",
+              "対象を3社の経営陣に広げる"
+            ],
+            "footer": "判定：使い続けているか"
+          },
+          {
+            "header": "第3段階：製品化の判断",
+            "detail": [
+              "3つの判定基準で評価",
+              "作り直しの費用と期間を見積もる",
+              "外販の価格仮説を検証",
+              "満たさなければ社内ツールに留める"
+            ],
+            "footer": "判定：経営会議で Go/No-Go"
+          }
+        ]
+      },
+      "callout": {
+        "target": "第1段階：COLDRAW 経営陣",
+        "header": "ここで止める判断もある",
+        "detail": "返信時間が縮まなければ、追加開発に進まない"
+      }
+    },
+    {
+      "id": "6",
+      "role": "content",
+      "section_id": "4",
+      "status": "ghost",
+      "lead_message": {
+        "text": "製品化に進むのは、三つの判定基準をすべて満たした場合に限る",
+        "count_word": 3,
+        "clauses": 1
+      },
+      "message_type": "item",
+      "archetype": "kpi-big-numbers",
+      "rationale": "少数の判定基準を並べる → kpi-big-numbers",
+      "unit_line": "**製品化の判定基準**、試験運用の最終月、目標値は経営会議で決定",
+      "sticker": "ILLUSTRATIVE — DATA NEEDED",
+      "body": {
+        "kind": "kpi",
+        "items": [
+          {
+            "point": {
+              "placeholder": true,
+              "label": "重要連絡の返信時間の短縮率の目標"
+            },
+            "caption": "重要連絡への返信時間の短縮",
+            "relation": "試験前の計測値と比べて",
+            "drivers": [
+              "必要データ：試験前2週間の返信時間",
+              "取得元：Slack・Gmail の時刻記録"
+            ]
+          },
+          {
+            "point": {
+              "placeholder": true,
+              "label": "週あたり利用日数の目標"
+            },
+            "caption": "週あたりの利用日数",
+            "relation": "試験の最終月の平均",
+            "drivers": [
+              "必要データ：アプリの起動記録",
+              "取得元：get-desktop の操作ログ"
+            ]
+          },
+          {
+            "point": {
+              "placeholder": true,
+              "label": "文案の採用率の目標"
+            },
+            "caption": "返信文案の採用率",
+            "relation": "そのまま、または軽い修正で送った割合",
+            "drivers": [
+              "必要データ：文案の編集履歴",
+              "取得元：get-desktop の保存データ"
+            ]
+          }
+        ]
+      },
+      "so_what": "3つすべてを満たせば作り直しに投資し、1つでも欠ければ社内ツールに留める",
+      "data_requirements": [
+        {
+          "id": "r4",
+          "description": "3つの判定基準の目標値（経営会議で決定）と試験前の基準値",
+          "recommended_exhibit": "判定基準3つの数値カード、各カードに計測方法",
+          "candidate_sources": [
+            "試験前2週間の計測",
+            "経営会議での決定"
+          ],
+          "status": "needed"
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "role": "end_page",
+      "status": "filled"
+    }
+  ],
+  "data_points": [],
+  "sources": [
+    {
+      "id": "s1",
+      "kind": "user_provided",
+      "name": "get-desktop リポジトリの実装（2026年12月時点）",
+      "input_id": "in-2"
+    }
+  ]
+}
