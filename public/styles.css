@@ -28,6 +28,16 @@ body {
 
 button { font-family: inherit; cursor: pointer; }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .topbar {
   position: sticky;
   top: 0;
@@ -78,7 +88,7 @@ button.ghost:hover { background: var(--bg-hover); }
 button.mini { background: transparent; color: var(--text-dim); padding: 5px 10px; }
 button.mini:hover { background: var(--bg-hover); color: var(--text); }
 button.mini.danger:hover { color: var(--urgent); border-color: var(--urgent); }
-button[disabled] { opacity: 0.45; cursor: not-allowed; }
+button[disabled], button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 
 .statusline {
   padding: 6px 24px;
@@ -147,6 +157,9 @@ button[disabled] { opacity: 0.45; cursor: not-allowed; }
   padding: 6px 0;
   background: #0b0f14;
   border: 1px solid var(--border);
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }
 .score b { display: block; font-size: 19px; line-height: 1.1; }
 .score span { font-size: 10px; color: var(--text-dim); }
@@ -250,6 +263,11 @@ kbd {
 
 .spin { display: inline-block; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation: none; }
+  .card, button.primary, button.ghost, button.mini { transition: none; }
+}
 
 @media (max-width: 720px) {
   .topbar { flex-wrap: wrap; }

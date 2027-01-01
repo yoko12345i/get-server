@@ -1,4 +1,6 @@
 // 優先度インボックス — フロントエンド
+import { animateMoves, patchHtml, patchKeyed, prefersReducedMotion, setTextarea } from './dom.js';
+
 const SOURCE_ICON = { slack: '💬', gmail: '✉️', notion: '📝', messenger: '📨', demo: '🧪' };
 const LEVEL_LABEL = { urgent: '緊急', high: '高', normal: '中', low: '低' };
 const POLL_MS = 15000;
@@ -12,6 +14,10 @@ const state = {
   filters: { status: 'open', level: '', source: '', q: '' },
   expanded: new Set(),
   cursor: 0,
+  // 文案の生成中・送信中の通知（id → 'regenerate' | 'send'）
+  busy: new Map(),
+  // 読み上げ済みの緊急連絡
+  announced: new Set(),
   notified: new Set(JSON.parse(localStorage.getItem('notifiedIds') || '[]'))
 };
 
@@ -34,9 +40,11 @@ function toast(message, ms = 2600) {
   const el = $('#toast');
   el.textContent = message;
   el.hidden = false;
+  $('#toast-status').textContent = message;
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => {
     el.hidden = true;
+    $('#toast-status').textContent = '';
   }, ms);
 }
 
@@ -60,9 +68,10 @@ function deadlineTag(deadline) {
 
 function renderCounters() {
   const counts = state.summary.counts || {};
-  $('#counters').innerHTML = ['urgent', 'high', 'normal', 'low']
+  const html = ['urgent', 'high', 'normal', 'low']
     .map((level) => `<span class="counter ${level}">${LEVEL_LABEL[level]} <b>${counts[level] || 0}</b></span>`)
     .join('');
+  patchHtml($('#counters'), html);
 }
 
 function renderStatusline() {
@@ -72,14 +81,15 @@ function renderStatusline() {
   parts.push(`有効ソース: ${state.sources.filter((source) => source.active).map((source) => source.label).join(' / ') || 'なし'}`);
   if (!state.allowSend) parts.push('送信: 無効（コピー運用）');
   for (const error of errors) parts.push(`<span class="err">⚠️ ${escapeHtml(error.label)}: ${escapeHtml(error.message)}</span>`);
-  $('#statusline').innerHTML = parts.map((part) => `<span>${part}</span>`).join('');
+  patchHtml($('#statusline'), parts.map((part) => `<span>${part}</span>`).join(''));
 }
 
 function renderSourceFilter() {
   const buttons = [{ id: '', label: '全ソース' }, ...state.sources.filter((source) => source.active).map((source) => ({ id: source.id, label: source.label }))];
-  $('#source-filter').innerHTML = buttons
+  const html = buttons
     .map((entry) => `<button class="chip ${state.filters.source === entry.id ? 'active' : ''}" data-value="${entry.id}">${escapeHtml(entry.label)}</button>`)
     .join('');
+  patchHtml($('#source-filter'), html);
 }
 
 function cardHtml(item, index) {
@@ -88,11 +98,13 @@ function cardHtml(item, index) {
   const source = state.sources.find((entry) => entry.id === item.source);
   const canSend = state.allowSend && source?.canSend && !item.isDemo;
   const hasSubject = Boolean(item.subject);
+  const busy = state.busy.get(item.id);
+  const toggleLabel = `${LEVEL_LABEL[level]} スコア${item.priority?.score ?? 0} ${item.from?.name || '不明'} ${item.subject || String(item.body ?? '').slice(0, 40)} の返信文案`;
 
   return `
   <article class="card level-${level} ${open ? 'open' : ''} ${item.status === 'done' ? 'done' : ''} ${index === state.cursor ? 'cursor' : ''}" data-id="${escapeHtml(item.id)}" data-index="${index}">
     <div class="card-head" data-action="toggle">
-      <div class="score"><b>${item.priority?.score ?? 0}</b><span>${LEVEL_LABEL[level]}</span></div>
+      <button type="button" class="score" aria-expanded="${open}" aria-label="${escapeHtml(toggleLabel)}"><b>${item.priority?.score ?? 0}</b><span>${LEVEL_LABEL[level]}</span></button>
       <div class="card-main">
         <div class="card-meta">
           <span>${SOURCE_ICON[item.source] || '📥'} ${escapeHtml(item.sourceLabel)}</span>
@@ -112,15 +124,16 @@ function cardHtml(item, index) {
 
     <div class="card-detail">
       <div class="draft-label">✍️ 返信文案${item.draft?.edited ? '（編集済み）' : ''}${item.draft?.tone && state.tones[item.draft.tone] ? ` — ${escapeHtml(state.tones[item.draft.tone])}` : ''}</div>
-      <textarea class="draft" data-action="draft" spellcheck="false">${escapeHtml(item.draft?.text || '')}</textarea>
-      ${item.draft?.note ? `<p class="draft-note">💡 ${escapeHtml(item.draft.note)}</p>` : ''}
+      <textarea class="draft" data-action="draft" spellcheck="false" aria-label="返信文案">
+${escapeHtml(item.draft?.text || '')}</textarea>
+      <p class="draft-note" ${item.draft?.note ? '' : 'hidden'}>💡 ${escapeHtml(item.draft?.note)}</p>
       <div class="actions">
         <button class="ghost" data-action="copy">📋 コピー</button>
-        <select class="tone" data-action="tone">
+        <select class="tone" data-action="tone" aria-label="文体">
           ${Object.entries(state.tones).map(([key, label]) => `<option value="${key}">${escapeHtml(label)}</option>`).join('')}
         </select>
-        <button class="ghost" data-action="regenerate">🔄 別案を生成</button>
-        ${canSend ? '<button class="primary" data-action="send">📤 この内容で送信</button>' : ''}
+        <button class="ghost" data-action="regenerate" aria-disabled="${Boolean(busy)}">${busy === 'regenerate' ? '⏳ 生成中…' : '🔄 別案を生成'}</button>
+        ${canSend ? `<button class="primary" data-action="send" aria-disabled="${Boolean(busy)}">📤 この内容で送信</button>` : ''}
         <button class="mini" data-action="done">✅ 完了</button>
         <button class="mini" data-action="snooze" data-minutes="60">😴 1時間</button>
         <button class="mini" data-action="snooze" data-minutes="180">😴 3時間</button>
@@ -137,17 +150,35 @@ function render() {
   renderSourceFilter();
 
   const list = $('#list');
+  const focusedCard = list.contains(document.activeElement) ? document.activeElement.closest('.card') : null;
+  state.cursor = Math.max(0, Math.min(state.cursor, state.items.length - 1));
+
   if (!state.items.length) {
+    patchKeyed(list, []);
     list.innerHTML = `<div class="empty"><span class="big">🎉</span>対応が必要な連絡はありません</div>`;
     return;
   }
-  state.cursor = Math.min(state.cursor, state.items.length - 1);
-  list.innerHTML = state.items.map(cardHtml).join('');
+  patchKeyed(list, state.items.map((item, index) => ({ id: item.id, html: cardHtml(item, index) })), initCard);
+
+  // 操作していたカードが一覧から消えたら、次のカードへフォーカスを引き継ぐ
+  if (focusedCard && !focusedCard.isConnected) cardAt(state.cursor)?.querySelector('.score').focus({ preventScroll: true });
 }
 
-async function load({ silent = false } = {}) {
-  // 入力中に再描画すると編集内容が飛ぶので、フォーカス中はスキップする
-  if (silent && document.activeElement?.tagName === 'TEXTAREA') return;
+const cardAt = (index) => document.querySelector(`.card[data-index="${index}"]`);
+const cardById = (id) => [...document.querySelectorAll('.card')].find((card) => card.dataset.id === id);
+
+// 文体の初期値は直近の文案に合わせる。以後は利用者の選択を再描画で触らない
+function initCard(card, id) {
+  const tone = state.items.find((item) => item.id === id)?.draft?.tone;
+  if (state.tones[tone]) card.querySelector('select.tone').value = tone;
+}
+
+let loadSeq = 0;
+async function load({ silent = false, animate = false } = {}) {
+  // 入力中に一覧が動くと書きづらく、日本語変換も途切れるので、フォーカス中はスキップする
+  const typingDraft = () => silent && document.activeElement?.tagName === 'TEXTAREA';
+  if (typingDraft()) return;
+  const seq = silent ? loadSeq : ++loadSeq;
 
   const params = new URLSearchParams();
   params.set('status', state.filters.status);
@@ -157,6 +188,12 @@ async function load({ silent = false } = {}) {
 
   try {
     const data = await api(`/items?${params}`);
+    // 待っている間に新しい読み込みや入力が始まっていたら、この結果は使わない
+    if (seq !== loadSeq || typingDraft()) return;
+    // 並びが変わっても、選択中のカードは同じ連絡を指し続ける
+    const cursorId = state.items[state.cursor]?.id;
+    const cursorIndex = data.items.findIndex((item) => item.id === cursorId);
+    if (cursorIndex >= 0) state.cursor = cursorIndex;
     state.items = data.items;
     state.summary = data.summary;
     // 初回だけ最優先の 1 件を開いておく（すぐ返信に取りかかれるように）
@@ -164,15 +201,26 @@ async function load({ silent = false } = {}) {
       state.expanded.add(data.items[0].id);
       load.initialized = true;
     }
-    render();
+    if (animate) animateMoves($('#list'), render);
+    else render();
+    announceUrgent(data.items, { silent });
     notifyUrgent(data.items);
   } catch (err) {
     if (!silent) toast(`❌ 取得に失敗: ${err.message}`);
   }
 }
 
+// 一覧全体ではなく、自動更新で新しく届いた緊急連絡だけを読み上げる
+function announceUrgent(items, { silent }) {
+  const fresh = items.filter((item) => item.status === 'open' && item.priority?.level === 'urgent' && !state.announced.has(item.id));
+  for (const item of fresh) state.announced.add(item.id);
+  if (!silent || !fresh.length) return;
+  const [first] = fresh;
+  $('#urgent-status').textContent = `緊急の連絡が${fresh.length}件届きました。${first.from?.name || '不明'}: ${first.subject || String(first.body ?? '').slice(0, 60)}`;
+}
+
 function notifyUrgent(items) {
-  if (Notification?.permission !== 'granted') return;
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
   const targets = items.filter((item) => item.status === 'open' && item.priority?.level === 'urgent' && !state.notified.has(item.id));
   for (const item of targets.slice(0, 3)) {
     new Notification(`⚡ 緊急 (${item.priority.score}): ${item.from?.name || ''}`, {
@@ -187,13 +235,15 @@ function notifyUrgent(items) {
 const findCard = (el) => el.closest('.card');
 const itemOf = (card) => state.items.find((item) => item.id === card.dataset.id);
 
-let draftTimer = null;
-async function saveDraft(card, text) {
-  const item = itemOf(card);
-  if (!item) return;
+const itemById = (id) => state.items.find((item) => item.id === id);
+
+const draftTimers = new Map();
+async function saveDraft(id, text) {
+  draftTimers.delete(id);
   try {
-    await api(`/items/${encodeURIComponent(item.id)}/draft`, { method: 'PUT', body: { text } });
-    item.draft = { ...(item.draft || {}), text, edited: true };
+    await api(`/items/${encodeURIComponent(id)}/draft`, { method: 'PUT', body: { text } });
+    const item = itemById(id);
+    if (item) item.draft = { ...(item.draft || {}), text, edited: true };
   } catch (err) {
     toast(`❌ 文案の保存に失敗: ${err.message}`);
   }
@@ -218,32 +268,44 @@ async function handleAction(action, card, element) {
       break;
 
     case 'regenerate': {
+      if (state.busy.has(item.id)) return;
       const tone = card.querySelector('select.tone')?.value || 'standard';
-      element.disabled = true;
-      element.textContent = '⏳ 生成中…';
+      state.busy.set(item.id, 'regenerate');
+      render();
       try {
         const { draft } = await api(`/items/${id}/draft`, { method: 'POST', body: { tone } });
-        item.draft = draft;
-        render();
+        // 保存待ちの古い編集が、生成した文案を後から上書きしないようにする
+        clearTimeout(draftTimers.get(item.id));
+        draftTimers.delete(item.id);
+        // 待っている間に一覧が更新されている場合があるので取り直す
+        const latest = itemById(item.id);
+        if (latest) latest.draft = draft;
+        const target = cardById(item.id)?.querySelector('textarea.draft');
+        if (target) setTextarea(target, draft.text || '');
         toast('✅ 別案を生成しました');
       } catch (err) {
         toast(`❌ 生成に失敗: ${err.message}`);
-        element.disabled = false;
-        element.textContent = '🔄 別案を生成';
+      } finally {
+        state.busy.delete(item.id);
+        render();
       }
       break;
     }
 
     case 'send': {
+      if (state.busy.has(item.id)) return;
       if (!confirm(`${item.sourceLabel} の「${item.from?.name}」宛にこの内容を送信します。よろしいですか？`)) return;
-      element.disabled = true;
+      state.busy.set(item.id, 'send');
+      render();
       try {
         await api(`/items/${id}/send`, { method: 'POST', body: { text: textarea.value } });
         toast('📤 送信しました');
-        await load();
+        await load({ animate: true });
       } catch (err) {
         toast(`❌ 送信に失敗: ${err.message}`);
-        element.disabled = false;
+      } finally {
+        state.busy.delete(item.id);
+        render();
       }
       break;
     }
@@ -252,19 +314,19 @@ async function handleAction(action, card, element) {
       await api(`/items/${id}/status`, { method: 'POST', body: { status: 'done' } });
       state.expanded.delete(item.id);
       toast('✅ 完了にしました');
-      await load();
+      await load({ animate: true });
       break;
 
     case 'snooze':
       await api(`/items/${id}/status`, { method: 'POST', body: { status: 'snoozed', snoozeMinutes: Number(element.dataset.minutes) || 60 } });
       state.expanded.delete(item.id);
       toast('😴 スヌーズしました');
-      await load();
+      await load({ animate: true });
       break;
 
     case 'pin':
       await api(`/items/${id}/pin`, { method: 'POST', body: { pinned: !item.pinned } });
-      await load();
+      await load({ animate: true });
       break;
   }
 }
@@ -280,8 +342,18 @@ $('#list').addEventListener('click', (event) => {
 $('#list').addEventListener('input', (event) => {
   if (event.target.dataset.action !== 'draft') return;
   const card = findCard(event.target);
-  clearTimeout(draftTimer);
-  draftTimer = setTimeout(() => saveDraft(card, event.target.value), 800);
+  const { id } = card.dataset;
+  clearTimeout(draftTimers.get(id));
+  draftTimers.set(id, setTimeout(() => saveDraft(id, event.target.value), 800));
+});
+
+// Tab で移動した先のカードを、ショートカットの対象にも揃える
+$('#list').addEventListener('focusin', (event) => {
+  const index = Number(findCard(event.target)?.dataset.index);
+  if (Number.isNaN(index) || index === state.cursor) return;
+  cardAt(state.cursor)?.classList.remove('cursor');
+  state.cursor = index;
+  cardAt(index)?.classList.add('cursor');
 });
 
 document.querySelectorAll('.filters .filter-group').forEach((group) => {
@@ -308,7 +380,7 @@ $('#refresh-btn').addEventListener('click', async (event) => {
   event.target.innerHTML = '<span class="spin">↻</span> 取り込み中';
   try {
     await api('/refresh', { method: 'POST', body: {} });
-    await load();
+    await load({ animate: true });
     toast('✅ 最新の連絡を取り込みました');
   } catch (err) {
     toast(`❌ 取り込みに失敗: ${err.message}`);
@@ -344,11 +416,16 @@ document.addEventListener('keydown', (event) => {
     return;
   }
 
-  const card = () => document.querySelector(`.card[data-index="${state.cursor}"]`);
+  // ブラウザ標準の操作（Cmd+C、Ctrl+R など）と、フォーカス中のボタンやリンクの Enter は横取りしない
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === 'Enter' && document.activeElement?.closest('button, a')) return;
+
+  const card = () => cardAt(state.cursor);
   const move = (delta) => {
     state.cursor = Math.max(0, Math.min(state.items.length - 1, state.cursor + delta));
     render();
-    card()?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if ($('#list').contains(document.activeElement)) card()?.querySelector('.score').focus({ preventScroll: true });
+    card()?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   };
 
   switch (event.key.toLowerCase()) {
@@ -381,7 +458,7 @@ async function boot() {
     toast(`❌ 初期化に失敗: ${err.message}`);
   }
   await load();
-  setInterval(() => load({ silent: true }), POLL_MS);
+  setInterval(() => load({ silent: true, animate: true }), POLL_MS);
 }
 
 boot();

@@ -47,7 +47,7 @@
       <input id="search" type="search" placeholder="キーワードで絞り込み（/）" />
     </nav>
 
-    <main id="list" class="list" aria-live="polite"></main>
+    <main id="list" class="list"></main>
 
     <footer class="hints">
       <span><kbd>J</kbd>/<kbd>K</kbd> 移動</span>
@@ -60,6 +60,8 @@
     </footer>
 
     <div id="toast" class="toast" hidden></div>
+    <div id="toast-status" class="sr-only" role="status"></div>
+    <div id="urgent-status" class="sr-only" role="status"></div>
     <script src="/app.js" type="module"></script>
   </body>
 </html>
